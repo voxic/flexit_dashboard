@@ -16,6 +16,7 @@ const CONFIG = {
   mqttTopic:   process.env.MQTT_TOPIC    || 'flexit/800150-001333/state',
   httpPort:    process.env.PORT          || 3000,
   httpsPort:   process.env.HTTPS_PORT    || 3443,
+  bindHost:    process.env.BIND_HOST     || '0.0.0.0',
   sslKeyPath:  process.env.SSL_KEY_PATH  || null,
   sslCertPath: process.env.SSL_CERT_PATH || null,
 };
@@ -28,11 +29,11 @@ console.log('└─────────────────────�
 console.log(`  MQTT   → ${CONFIG.mqttUrl}`);
 console.log(`  Topic  → ${CONFIG.mqttTopic}`);
 console.log(
-  `  HTTP   → http://localhost:${CONFIG.httpPort}` +
+  `  HTTP   → http://${CONFIG.bindHost}:${CONFIG.httpPort}` +
   (HTTPS_ENABLED ? '  (redirecting to HTTPS)' : '')
 );
 if (HTTPS_ENABLED) {
-  console.log(`  HTTPS  → https://localhost:${CONFIG.httpsPort}`);
+  console.log(`  HTTPS  → https://${CONFIG.bindHost}:${CONFIG.httpsPort}`);
   console.log(`  Certs  → key: ${CONFIG.sslKeyPath}, cert: ${CONFIG.sslCertPath}`);
 }
 console.log('');
@@ -67,14 +68,14 @@ if (HTTPS_ENABLED) {
     });
     const httpRedirectServer = http.createServer(redirectApp);
 
-    httpRedirectServer.listen(CONFIG.httpPort, () => {
+    httpRedirectServer.listen(CONFIG.httpPort, CONFIG.bindHost, () => {
       console.log(
-        `[HTTP] Redirecting http://localhost:${CONFIG.httpPort} -> https://localhost:${CONFIG.httpsPort}`
+        `[HTTP] Redirecting http://${CONFIG.bindHost}:${CONFIG.httpPort} -> https://${CONFIG.bindHost}:${CONFIG.httpsPort}`
       );
     });
 
-    httpsServer.listen(CONFIG.httpsPort, () => {
-      console.log(`[HTTPS] Listening on https://localhost:${CONFIG.httpsPort}`);
+    httpsServer.listen(CONFIG.httpsPort, CONFIG.bindHost, () => {
+      console.log(`[HTTPS] Listening on https://${CONFIG.bindHost}:${CONFIG.httpsPort}`);
     });
   }
 }
@@ -82,8 +83,8 @@ if (HTTPS_ENABLED) {
 if (!wsServerHost) {
   const httpServer = http.createServer(app);
   wsServerHost = httpServer;
-  httpServer.listen(CONFIG.httpPort, () => {
-    console.log(`[HTTP] Listening on http://localhost:${CONFIG.httpPort}`);
+  httpServer.listen(CONFIG.httpPort, CONFIG.bindHost, () => {
+    console.log(`[HTTP] Listening on http://${CONFIG.bindHost}:${CONFIG.httpPort}`);
   });
 }
 
