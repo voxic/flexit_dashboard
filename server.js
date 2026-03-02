@@ -4,32 +4,91 @@ const express = require('express');
 const { WebSocketServer } = require('ws');
 const mqtt = require('mqtt');
 const http = require('http');
+const https = require('https');
+const fs = require('fs');
 const path = require('path');
 
 // ── Config (override with env vars) ──────────────────────────────────────────
 const CONFIG = {
-  mqttUrl:    process.env.MQTT_URL    || 'mqtt://10.0.0.22:1883',
-  mqttUser:   process.env.MQTT_USER   || '',
-  mqttPass:   process.env.MQTT_PASS   || '',
-  mqttTopic:  process.env.MQTT_TOPIC  || 'flexit/800150-001333/state',
-  httpPort:   process.env.PORT        || 3000,
+  mqttUrl:     process.env.MQTT_URL      || 'mqtt://10.0.0.22:1883',
+  mqttUser:    process.env.MQTT_USER     || '',
+  mqttPass:    process.env.MQTT_PASS     || '',
+  mqttTopic:   process.env.MQTT_TOPIC    || 'flexit/800150-001333/state',
+  httpPort:    process.env.PORT          || 3000,
+  httpsPort:   process.env.HTTPS_PORT    || 3443,
+  sslKeyPath:  process.env.SSL_KEY_PATH  || null,
+  sslCertPath: process.env.SSL_CERT_PATH || null,
 };
+
+const HTTPS_ENABLED = CONFIG.sslKeyPath && CONFIG.sslCertPath;
 
 console.log('┌─────────────────────────────────────────┐');
 console.log('│   Flexit Nordic Dashboard Server        │');
 console.log('└─────────────────────────────────────────┘');
-console.log(`  MQTT  → ${CONFIG.mqttUrl}`);
-console.log(`  Topic → ${CONFIG.mqttTopic}`);
-console.log(`  HTTP  → http://localhost:${CONFIG.httpPort}`);
+console.log(`  MQTT   → ${CONFIG.mqttUrl}`);
+console.log(`  Topic  → ${CONFIG.mqttTopic}`);
+console.log(
+  `  HTTP   → http://localhost:${CONFIG.httpPort}` +
+  (HTTPS_ENABLED ? '  (redirecting to HTTPS)' : '')
+);
+if (HTTPS_ENABLED) {
+  console.log(`  HTTPS  → https://localhost:${CONFIG.httpsPort}`);
+  console.log(`  Certs  → key: ${CONFIG.sslKeyPath}, cert: ${CONFIG.sslCertPath}`);
+}
 console.log('');
 
-// ── Express + HTTP ────────────────────────────────────────────────────────────
+// ── Express app (serves the dashboard) ───────────────────────────────────────
 const app = express();
 app.use(express.static(path.join(__dirname, 'public')));
-const server = http.createServer(app);
 
-// ── WebSocket server (attached to same HTTP server) ───────────────────────────
-const wss = new WebSocketServer({ server });
+// ── HTTP / HTTPS server setup ────────────────────────────────────────────────
+let wsServerHost;
+
+if (HTTPS_ENABLED) {
+  let httpsOptions;
+  try {
+    httpsOptions = {
+      key: fs.readFileSync(CONFIG.sslKeyPath),
+      cert: fs.readFileSync(CONFIG.sslCertPath),
+    };
+  } catch (err) {
+    console.error('[HTTPS] Failed to read SSL key/cert, falling back to HTTP only:', err.message);
+  }
+
+  if (httpsOptions) {
+    const httpsServer = https.createServer(httpsOptions, app);
+    wsServerHost = httpsServer;
+
+    // Plain HTTP server: only redirects to HTTPS
+    const redirectApp = express();
+    redirectApp.use((req, res) => {
+      const host = (req.headers.host || '').split(':')[0] || 'localhost';
+      res.redirect(301, `https://${host}:${CONFIG.httpsPort}${req.url}`);
+    });
+    const httpRedirectServer = http.createServer(redirectApp);
+
+    httpRedirectServer.listen(CONFIG.httpPort, () => {
+      console.log(
+        `[HTTP] Redirecting http://localhost:${CONFIG.httpPort} -> https://localhost:${CONFIG.httpsPort}`
+      );
+    });
+
+    httpsServer.listen(CONFIG.httpsPort, () => {
+      console.log(`[HTTPS] Listening on https://localhost:${CONFIG.httpsPort}`);
+    });
+  }
+}
+
+if (!wsServerHost) {
+  const httpServer = http.createServer(app);
+  wsServerHost = httpServer;
+  httpServer.listen(CONFIG.httpPort, () => {
+    console.log(`[HTTP] Listening on http://localhost:${CONFIG.httpPort}`);
+  });
+}
+
+// ── WebSocket server (attached to main HTTP/HTTPS server) ────────────────────
+const wss = new WebSocketServer({ server: wsServerHost });
 let lastPayload = null;
 
 function broadcast(data) {
