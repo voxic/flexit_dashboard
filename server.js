@@ -155,8 +155,3 @@ app.get('/api/status', (req, res) => {
     topic:     CONFIG.mqttTopic,
   });
 });
-
-// ── Start ─────────────────────────────────────────────────────────────────────
-server.listen(CONFIG.httpPort, () => {
-  console.log(`[HTTP] Listening on http://localhost:${CONFIG.httpPort}`);
-});
