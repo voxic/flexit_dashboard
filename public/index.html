@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flexit Nordic — Live Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@300;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:        #050d1a;
+    --panel:     #080f1f;
+    --grid:      #0a1628;
+    --border:    #0e2040;
+    --cyan:      #00d4ff;
+    --cyan-dim:  #005a70;
+    --amber:     #ffaa00;
+    --amber-dim: #6b4700;
+    --green:     #00ff88;
+    --red:       #ff3355;
+    --text:      #a8c8e8;
+    --text-dim:  #3a5878;
+    --white:     #e8f4ff;
+    --overlay-bg: rgba(5, 13, 26, 0.92);
+  }
+
+  body.theme-light {
+    --bg:        #f5f7fb;
+    --panel:     #ffffff;
+    --grid:      #e2e8f0;
+    --border:    #d0d7e2;
+    --cyan:      #0284c7;
+    --cyan-dim:  #7dd3fc;
+    --amber:     #b45309;
+    --amber-dim: #facc15;
+    --green:     #16a34a;
+    --red:       #b91c1c;
+    --text:      #1f2937;
+    --text-dim:  #6b7280;
+    --white:     #020617;
+    --overlay-bg: rgba(248, 250, 252, 0.9);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background: var(--bg);
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 32px;
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+
+  /* ── HEADER ────────────────────────────────────────────────────── */
+  header {
+    width: 100%; max-width: 1100px;
+    display: flex; justify-content: space-between; align-items: flex-end;
+    margin-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 16px;
+  }
+  .title-block h1 {
+    font-family: 'Rajdhani', sans-serif; font-weight: 700;
+    font-size: 28px; color: var(--white);
+    letter-spacing: 4px; text-transform: uppercase;
+  }
+  .title-block p { font-size: 11px; color: var(--text-dim); letter-spacing: 3px; margin-top: 2px; }
+
+  .status-bar { display: flex; gap: 20px; font-size: 11px; letter-spacing: 2px; align-items: center; }
+  .status-item { display: flex; align-items: center; gap: 6px; }
+
+  .theme-toggle {
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    background: transparent;
+    color: var(--text-dim);
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+  .theme-toggle-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--cyan);
+  }
+  body.theme-light .theme-toggle-dot {
+    background: var(--amber);
+  }
+
+  /* Light-mode adjustments for SVG ducts */
+  svg .duct-bg {
+    transition: fill 0.3s, stroke 0.3s;
+  }
+  body.theme-light svg .duct-bg {
+    fill: #ffffff;
+    stroke: #d0d7e2;
+  }
+
+  /* SVG panels (HX, indoor, setpoints) follow theme panel color */
+  svg .svg-panel {
+    fill: var(--panel);
+    stroke: var(--border);
+    transition: fill 0.3s, stroke 0.3s;
+  }
+
+  /* Light-mode SVG text color tuning for contrast */
+  body.theme-light svg text[fill="#3a5878"],
+  body.theme-light svg tspan[fill="#3a5878"] {
+    fill: var(--text-dim);
+  }
+  body.theme-light svg text[fill="#ffffff"],
+  body.theme-light svg tspan[fill="#ffffff"] {
+    fill: var(--white);
+  }
+  body.theme-light svg text[fill="#00d4ff"],
+  body.theme-light svg tspan[fill="#00d4ff"] {
+    fill: var(--cyan);
+  }
+  body.theme-light svg text[fill="#00ff88"],
+  body.theme-light svg tspan[fill="#00ff88"] {
+    fill: var(--green);
+  }
+  body.theme-light svg text[fill="#ffaa00"],
+  body.theme-light svg tspan[fill="#ffaa00"] {
+    fill: var(--amber);
+  }
+  body.theme-light svg text[fill="#ff8844"],
+  body.theme-light svg tspan[fill="#ff8844"] {
+    fill: #c2410c;
+  }
+  body.theme-light svg text[fill="#ff3355"],
+  body.theme-light svg tspan[fill="#ff3355"] {
+    fill: var(--red);
+  }
+
+  #conn-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--text-dim);
+    transition: background 0.4s, box-shadow 0.4s;
+  }
+  #conn-dot.connected    { background: var(--green);  box-shadow: 0 0 10px var(--green); animation: blink 2s ease-in-out infinite; }
+  #conn-dot.disconnected { background: var(--red);    box-shadow: 0 0 8px var(--red); }
+  #conn-dot.waiting      { background: var(--amber);  box-shadow: 0 0 8px var(--amber); animation: blink 1s ease-in-out infinite; }
+
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  #conn-label  { color: var(--text-dim); transition: color 0.4s; }
+  #mode-label  { color: var(--cyan); }
+  #preset-label{ color: var(--amber); }
+
+  /* ── OVERLAY: waiting for data ─────────────────────────────────── */
+  #waiting-overlay {
+    position: fixed; inset: 0;
+    background: var(--overlay-bg);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    z-index: 100;
+    gap: 20px;
+    transition: opacity 0.5s;
+  }
+  #waiting-overlay.hidden { opacity: 0; pointer-events: none; }
+  .spinner {
+    width: 48px; height: 48px;
+    border: 3px solid var(--border);
+    border-top-color: var(--cyan);
+    border-radius: 50%;
+    animation: spin-full 0.8s linear infinite;
+  }
+  @keyframes spin-full { to { transform: rotate(360deg); } }
+  #waiting-overlay p { color: var(--text-dim); letter-spacing: 3px; font-size: 12px; }
+  #waiting-overlay small { color: var(--text-dim); font-size: 10px; letter-spacing: 2px; opacity: 0.6; }
+
+  /* ── MAIN DASH ─────────────────────────────────────────────────── */
+  .dash { width: 100%; max-width: 1100px; display: grid; gap: 20px; }
+
+  .diagram-wrapper {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .diagram-wrapper::before {
+    content: 'SCHEMATIC VIEW — FLEXIT NORDIC HRV';
+    position: absolute; top: 8px; left: 16px;
+    font-size: 10px; color: var(--text-dim); letter-spacing: 3px;
+  }
+  .last-updated {
+    position: absolute; top: 8px; right: 16px;
+    font-size: 10px; color: var(--text-dim); letter-spacing: 2px;
+  }
+
+  svg#hvac { width: 100%; height: auto; display: block; margin-top: 12px; }
+
+  /* ── PANELS ────────────────────────────────────────────────────── */
+  .panels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+
+  .panel {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 4px; padding: 14px 16px;
+    position: relative; overflow: hidden;
+    animation: fadeIn 0.6s ease both;
+  }
+  .panel::after {
+    content: ''; position: absolute;
+    top: 0; left: 0; right: 0; height: 2px;
+  }
+  .panel.cyan::after  { background: var(--cyan); }
+  .panel.amber::after { background: var(--amber); }
+  .panel.green::after { background: var(--green); }
+  .panel.red::after   { background: var(--red); }
+
+  .panel-label { font-size: 9px; letter-spacing: 3px; color: var(--text-dim); text-transform: uppercase; margin-bottom: 10px; }
+
+  .metric-row {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding: 4px 0; border-bottom: 1px solid var(--border);
+  }
+  .metric-row:last-child { border-bottom: none; }
+  .metric-name { font-size: 10px; color: var(--text-dim); letter-spacing: 1px; }
+  .metric-val {
+    font-family: 'Rajdhani', sans-serif; font-weight: 500; font-size: 16px;
+    transition: color 0.3s;
+  }
+  .metric-val.cyan  { color: var(--cyan); }
+  .metric-val.amber { color: var(--amber); }
+  .metric-val.green { color: var(--green); }
+  .metric-val.red   { color: var(--red); }
+  .metric-val.white { color: var(--white); }
+  .unit { font-size: 10px; color: var(--text-dim); margin-left: 2px; }
+
+  /* Flash animation when value updates */
+  @keyframes flash { 0%{opacity:0.2} 50%{opacity:1} 100%{opacity:1} }
+  .updated { animation: flash 0.5s ease; }
+
+  /* ── SVG ANIMATIONS ────────────────────────────────────────────── */
+  /* Offset step must match dash pattern length (8+4=12) for seamless loop */
+  @keyframes flowRight { 0%{stroke-dashoffset:12} 100%{stroke-dashoffset:0} }
+  @keyframes flowLeft  { 0%{stroke-dashoffset:0}  100%{stroke-dashoffset:12} }
+  @keyframes pulse     { 0%,100%{opacity:1} 50%{opacity:0.35} }
+  @keyframes spinFan   { to{transform:rotate(360deg)} }
+  @keyframes fadeIn    { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+
+  .flow-r { stroke-dasharray:8 4; animation: flowRight 0.7s linear infinite; }
+  .flow-l { stroke-dasharray:8 4; animation: flowLeft  0.7s linear infinite; }
+  .hx-ring { animation: pulse 1.5s ease-in-out infinite; }
+  .fan-supply  { transform-origin: 0 0; animation: spinFan 1.2s linear infinite; }
+  .fan-exhaust { transform-origin: 0 0; animation: spinFan 2s linear infinite reverse; }
+
+  footer {
+    margin-top: 16px; font-size: 9px;
+    color: var(--text-dim); letter-spacing: 3px; text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<!-- ── WAITING OVERLAY ─────────────────────────────────────────────────────── -->
+<div id="waiting-overlay">
+  <div class="spinner"></div>
+  <p>AWAITING MQTT DATA</p>
+  <small id="ws-status-text">CONNECTING TO SERVER...</small>
+</div>
+
+<!-- ── HEADER ─────────────────────────────────────────────────────────────── -->
+<header>
+  <div class="title-block">
+    <h1>Flexit Nordic</h1>
+    <p>HEAT RECOVERY VENTILATION — LIVE SYSTEM MONITOR</p>
+  </div>
+  <div class="status-bar">
+    <div class="status-item">
+      <div id="conn-dot" class="waiting"></div>
+      <span id="conn-label">CONNECTING</span>
+    </div>
+    <div class="status-item" id="mode-label">MODE: —</div>
+    <div class="status-item" id="preset-label">PRESET: —</div>
+      <button id="theme-toggle" class="theme-toggle" type="button">
+        <span class="theme-toggle-dot"></span>
+        <span id="theme-toggle-label">DARK</span>
+      </button>
+  </div>
+</header>
+
+<!-- ── DASHBOARD ──────────────────────────────────────────────────────────── -->
+<div class="dash">
+
+  <!-- SVG Schematic -->
+  <div class="diagram-wrapper">
+    <span class="last-updated">LAST UPDATE: <span id="last-update-time">—</span></span>
+    <svg id="hvac" viewBox="0 0 1060 380" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="supplyGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%"   stop-color="#00d4ff" stop-opacity="0.9"/>
+          <stop offset="100%" stop-color="#00ff88" stop-opacity="0.9"/>
+        </linearGradient>
+        <filter id="glow"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <filter id="glow2"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      </defs>
+
+      <!-- ── OUTDOOR BOX ─────────────────────────────────────────────── -->
+      <rect x="10" y="80" width="120" height="220" rx="4" fill="none" stroke="#0e2040" stroke-width="1.5"/>
+      <text x="70" y="68"  text-anchor="middle" fill="#3a5878" font-family="Share Tech Mono" font-size="9"  letter-spacing="2">OUTDOOR</text>
+      <text x="70" y="108" text-anchor="middle" fill="#3a5878" font-family="Share Tech Mono" font-size="8">OUTSIDE AIR</text>
+      <text id="svg-outside-temp"  x="70" y="130" text-anchor="middle" fill="#00d4ff" font-family="Rajdhani,sans-serif" font-size="24" font-weight="700">—°</text>
+      <line x1="20" y1="155" x2="120" y2="155" stroke="#0e2040" stroke-width="1"/>
+      <text x="70" y="175" text-anchor="middle" fill="#3a5878" font-family="Share Tech Mono" font-size="8">EXHAUST OUT</text>
+      <text id="svg-exhaust-temp"  x="70" y="198" text-anchor="middle" fill="#ff8844" font-family="Rajdhani,sans-serif" font-size="24" font-weight="700">—°</text>
+      <line x1="20" y1="222" x2="120" y2="222" stroke="#0e2040" stroke-width="1"/>
+      <text x="70" y="245" text-anchor="middle" fill="#3a5878" font-family="Share Tech Mono" font-size="8">FILTER</text>
+      <rect x="40" y="252" width="60" height="16" rx="2" fill="none" stroke="#0e2040" stroke-width="1"/>
+      <rect id="svg-filter-bar" x="40" y="252" width="0" height="16" rx="2" fill="#005a70" opacity="0.6"/>
+      <text id="svg-filter-hours" x="70" y="264" text-anchor="middle" fill="#00d4ff" font-family="Share Tech Mono" font-size="8">—h</text>
+
+      <!-- ── FRESH AIR DUCT (top) ────────────────────────────────────── -->
+      <rect class="duct-bg" x="130" y="110" width="180" height="28" rx="3" fill="#050d1a" stroke="#0e2040" stroke-width="1.5"/>
+      <line x1="136" y1="124" x2="304" y2="124" stroke="#00d4ff" stroke-width="2" opacity="0.7" class="flow-r"/>
+      <polygon points="298,120 310,124 298,128" fill="#00d4ff"/>
+      <text x="220" y="107" text-anchor="middle" fill="#00d4ff" font-family="Share Tech Mono" font-size="8">FRESH AIR →</text>
+      <text id="svg-duct-outside" x="220" y="148" text-anchor="middle" fill="#00d4ff" font-family="Share Tech Mono" font-size="8">—°C</text>
+
+      <!-- ── EXHAUST DUCT (bottom) ───────────────────────────────────── -->
+      <rect class="duct-bg" x="130" y="240" width="180" height="28" rx="3" fill="#050d1a" stroke="#0e2040" stroke-width="1.5"/>
+      <line x1="304" y1="254" x2="136" y2="254" stroke="#ff8844" stroke-width="2" opacity="0.7" class="flow-r"/>
+      <polygon points="142,250 130,254 142,258" fill="#ff8844"/>
+      <text x="220" y="238" text-anchor="middle" fill="#ff8844" font-family="Share Tech Mono" font-size="8">EXHAUST OUT ←</text>
+      <text id="svg-duct-exhaust" x="220" y="282" text-anchor="middle" fill="#ff8844" font-family="Share Tech Mono" font-size="8">—°C</text>
+
+      <!-- ── HRV UNIT BOX ────────────────────────────────────────────── -->
+      <rect class="svg-panel" x="310" y="70" width="200" height="240" rx="6" stroke-width="2"/>
+      <text x="410" y="58" text-anchor="middle" fill="#3a5878" font-family="Share Tech Mono" font-size="9" letter-spacing="2">FLEXIT NORDIC</text>
+
+      <!-- HX ring -->
+      <rect x="340" y="100" width="140" height="140" rx="4" fill="none" stroke="#005a70" stroke-width="1.5" class="hx-ring"/>
+      <text x="410" y="90" text-anchor="middle" fill="#3a5878" font-family="Share Tech Mono" font-size="8" letter-spacing="1">HEAT EXCHANGER</text>
+      <circle cx="410" cy="170" r="38" fill="none" stroke="#0e2040" stroke-width="1"/>
+      <circle id="svg-hx-ring" cx="410" cy="170" r="30" fill="none" stroke="#00d4ff" stroke-width="2.5"
+              stroke-dasharray="0 189" stroke-linecap="round"
+              transform="rotate(-90 410 170)" filter="url(#glow)"/>
+      <text id="svg-hx-eff"   x="410" y="170" text-anchor="middle" fill="#00d4ff" font-family="Rajdhani,sans-serif" font-size="26" font-weight="700" dominant-baseline="central">—</text>
+      <text x="410" y="218" text-anchor="middle" fill="#3a5878" font-family="Share Tech Mono" font-size="8">% EFFICIENCY</text>
+      <text id="svg-hx-speed" x="410" y="228" text-anchor="middle" fill="#3a5878" font-family="Share Tech Mono" font-size="7">HX SPEED: —%</text>
+
+      <!-- Supply fan (bladed): outer g = position, inner g = rotation only -->
+      <circle cx="344" cy="110" r="14" fill="#080f1f" stroke="#005a70" stroke-width="1.5"/>
+      <g transform="translate(344,110)">
+        <g class="fan-supply">
+          <circle r="3" fill="#050d1a" stroke="#00d4ff" stroke-width="1"/>
+          <path d="M 0 0 L 11 -1.2 L 11 1.2 Z" fill="#00d4ff" opacity="0.95"/>
+          <path d="M 0 0 L 11 -1.2 L 11 1.2 Z" fill="#00d4ff" opacity="0.95" transform="rotate(72)"/>
+          <path d="M 0 0 L 11 -1.2 L 11 1.2 Z" fill="#00d4ff" opacity="0.95" transform="rotate(144)"/>
+          <path d="M 0 0 L 11 -1.2 L 11 1.2 Z" fill="#00d4ff" opacity="0.95" transform="rotate(216)"/>
+          <path d="M 0 0 L 11 -1.2 L 11 1.2 Z" fill="#00d4ff" opacity="0.95" transform="rotate(288)"/>
+        </g>
+      </g>
+      <text x="344" y="132" text-anchor="middle" fill="#00d4ff"  font-family="Share Tech Mono" font-size="7">SUPPLY</text>
+      <text id="svg-sup-rpm"  x="344" y="142" text-anchor="middle" fill="#3a5878" font-family="Share Tech Mono" font-size="7">—rpm</text>
+      <text id="svg-sup-sig"  x="344" y="152" text-anchor="middle" fill="#3a5878" font-family="Share Tech Mono" font-size="7">—%</text>
+
+      <!-- Exhaust fan (bladed): outer g = position, inner g = rotation only -->
+      <circle cx="344" cy="230" r="14" fill="#080f1f" stroke="#6b4700" stroke-width="1.5"/>
+      <g transform="translate(344,230)">
+        <g class="fan-exhaust">
+          <circle r="3" fill="#050d1a" stroke="#ff8844" stroke-width="1"/>
+          <path d="M 0 0 L 11 -1.2 L 11 1.2 Z" fill="#ff8844" opacity="0.95"/>
+          <path d="M 0 0 L 11 -1.2 L 11 1.2 Z" fill="#ff8844" opacity="0.95" transform="rotate(72)"/>
+          <path d="M 0 0 L 11 -1.2 L 11 1.2 Z" fill="#ff8844" opacity="0.95" transform="rotate(144)"/>
+          <path d="M 0 0 L 11 -1.2 L 11 1.2 Z" fill="#ff8844" opacity="0.95" transform="rotate(216)"/>
+          <path d="M 0 0 L 11 -1.2 L 11 1.2 Z" fill="#ff8844" opacity="0.95" transform="rotate(288)"/>
+        </g>
+      </g>
+      <text x="344" y="252" text-anchor="middle" fill="#ff8844"  font-family="Share Tech Mono" font-size="7">EXHAUST</text>
+      <text id="svg-exh-rpm"  x="344" y="262" text-anchor="middle" fill="#3a5878" font-family="Share Tech Mono" font-size="7">—rpm</text>
+      <text id="svg-exh-sig"  x="344" y="272" text-anchor="middle" fill="#3a5878" font-family="Share Tech Mono" font-size="7">—%</text>
+
+      <!-- Electric heater strip -->
+      <rect x="460" y="100" width="36" height="140" rx="3" fill="none" stroke="#6b4700" stroke-width="1.5"/>
+      <text x="478" y="175" text-anchor="middle" fill="#3a5878" font-family="Share Tech Mono" font-size="7"
+            transform="rotate(-90 478 175)">ELEC HEATER</text>
+      <line x1="468" y1="110" x2="488" y2="110" stroke="#ff8844" stroke-width="1" opacity="0.4"/>
+      <line x1="468" y1="120" x2="488" y2="120" stroke="#ff8844" stroke-width="1" opacity="0.4"/>
+      <line x1="468" y1="130" x2="488" y2="130" stroke="#ff8844" stroke-width="1" opacity="0.4"/>
+      <line x1="468" y1="140" x2="488" y2="140" stroke="#ff8844" stroke-width="1" opacity="0.4"/>
+      <line x1="468" y1="150" x2="488" y2="150" stroke="#ff8844" stroke-width="1" opacity="0.4"/>
+      <line x1="468" y1="160" x2="488" y2="160" stroke="#ff8844" stroke-width="1" opacity="0.4"/>
+      <line x1="468" y1="170" x2="488" y2="170" stroke="#ff8844" stroke-width="1" opacity="0.4"/>
+      <line x1="468" y1="180" x2="488" y2="180" stroke="#ff8844" stroke-width="1" opacity="0.4"/>
+      <line x1="468" y1="190" x2="488" y2="190" stroke="#ff8844" stroke-width="1" opacity="0.4"/>
+      <line x1="468" y1="200" x2="488" y2="200" stroke="#ff8844" stroke-width="1" opacity="0.4"/>
+      <line x1="468" y1="210" x2="488" y2="210" stroke="#ff8844" stroke-width="1" opacity="0.4"/>
+      <line x1="468" y1="220" x2="488" y2="220" stroke="#ff8844" stroke-width="1" opacity="0.4"/>
+      <text id="svg-heater-power" x="478" y="232" text-anchor="middle" fill="#ffaa00" font-family="Share Tech Mono" font-size="7">—kW</text>
+
+      <!-- ── SUPPLY AIR DUCT (HRV → house, top right) ───────────────── -->
+      <rect class="duct-bg" x="510" y="110" width="200" height="28" rx="3" fill="#050d1a" stroke="#0e2040" stroke-width="1.5"/>
+      <line x1="516" y1="124" x2="704" y2="124" stroke="#00ff88" stroke-width="2" opacity="0.8" class="flow-r"/>
+      <polygon points="698,120 710,124 698,128" fill="#00ff88"/>
+      <text x="610" y="107" text-anchor="middle" fill="#00ff88" font-family="Share Tech Mono" font-size="8">SUPPLY →</text>
+      <text id="svg-duct-supply" x="610" y="148" text-anchor="middle" fill="#00ff88" font-family="Share Tech Mono" font-size="8">—°C</text>
+
+      <!-- ── EXTRACT AIR DUCT (house → HRV, bottom right) ──────────── -->
+      <rect class="duct-bg" x="510" y="240" width="200" height="28" rx="3" fill="#050d1a" stroke="#0e2040" stroke-width="1.5"/>
+      <line x1="704" y1="254" x2="516" y2="254" stroke="#ff3355" stroke-width="2" opacity="0.7" class="flow-r"/>
+      <polygon points="522,250 510,254 522,258" fill="#ff3355"/>
+      <text x="610" y="238" text-anchor="middle" fill="#ff3355" font-family="Share Tech Mono" font-size="8">EXTRACT ←</text>
+      <text id="svg-duct-extract" x="610" y="282" text-anchor="middle" fill="#ff3355" font-family="Share Tech Mono" font-size="8">—°C</text>
+
+      <!-- ── INDOOR BOX ───────────────────────────────────────────────── -->
+      <rect class="svg-panel" x="710" y="70" width="180" height="240" rx="6" stroke-width="2"/>
+      <text x="800" y="58" text-anchor="middle" fill="#3a5878" font-family="Share Tech Mono" font-size="9" letter-spacing="2">INDOOR</text>
+
+      <text x="800" y="115" text-anchor="middle" fill="#3a5878" font-family="Share Tech Mono" font-size="8">SUPPLY IN ROOM</text>
+      <text id="svg-room-temp" x="800" y="155" text-anchor="middle" fill="#ffffff" font-family="Rajdhani,sans-serif" font-size="44" font-weight="700">—°</text>
+      <line x1="720" y1="180" x2="880" y2="180" stroke="#0e2040" stroke-width="1"/>
+
+      <text x="800" y="200" text-anchor="middle" fill="#3a5878" font-family="Share Tech Mono" font-size="8">TARGET</text>
+      <text id="svg-target-temp" x="800" y="224" text-anchor="middle" fill="#ffaa00" font-family="Rajdhani,sans-serif" font-size="28" font-weight="700">—°C</text>
+      <line x1="720" y1="234" x2="880" y2="234" stroke="#0e2040" stroke-width="1"/>
+
+      <text x="800" y="254" text-anchor="middle" fill="#3a5878" font-family="Share Tech Mono" font-size="8">PRESET MODE</text>
+      <rect x="748" y="260" width="104" height="22" rx="3" fill="#005a70" opacity="0.4"/>
+      <text id="svg-preset" x="800" y="275" text-anchor="middle" fill="#00d4ff" font-family="Share Tech Mono" font-size="10">—</text>
+      <line x1="720" y1="290" x2="880" y2="290" stroke="#0e2040" stroke-width="1"/>
+
+
+      <!-- ── SETPOINTS COLUMN ────────────────────────────────────────── -->
+      <rect class="svg-panel" x="910" y="70" width="140" height="240" rx="4" stroke-width="1.5"/>
+      <text x="980" y="58" text-anchor="middle" fill="#3a5878" font-family="Share Tech Mono" font-size="9" letter-spacing="2">SETPOINTS</text>
+
+      <!-- setpoint rows generated by JS -->
+      <g id="svg-setpoints"></g>
+
+      <!-- ── LEGEND ─────────────────────────────────────────────────── -->
+      <g transform="translate(10,340)">
+        <rect x="0"   y="0" width="12" height="4" fill="#00d4ff"/><text x="16"  y="6" fill="#3a5878" font-family="Share Tech Mono" font-size="8">FRESH/SUPPLY</text>
+        <rect x="110" y="0" width="12" height="4" fill="#ff8844"/><text x="126" y="6" fill="#3a5878" font-family="Share Tech Mono" font-size="8">EXHAUST OUT</text>
+        <rect x="220" y="0" width="12" height="4" fill="#ff3355"/><text x="236" y="6" fill="#3a5878" font-family="Share Tech Mono" font-size="8">EXTRACT (return)</text>
+        <rect x="360" y="0" width="12" height="4" fill="#00ff88"/><text x="376" y="6" fill="#3a5878" font-family="Share Tech Mono" font-size="8">CONDITIONED AIR</text>
+        <circle cx="506" cy="3" r="4" fill="none" stroke="#00d4ff" stroke-width="1.5"/>
+        <text x="514" y="6" fill="#3a5878" font-family="Share Tech Mono" font-size="8">FAN</text>
+        <rect x="560" y="0" width="12" height="4" fill="none" stroke="#005a70" stroke-width="1"/>
+        <text x="576" y="6" fill="#3a5878" font-family="Share Tech Mono" font-size="8">HX UNIT</text>
+      </g>
+    </svg>
+  </div>
+
+  <!-- ── DATA PANELS ──────────────────────────────────────────────────────── -->
+  <div class="panels">
+    <div class="panel cyan">
+      <div class="panel-label">■ Supply Chain</div>
+      <div class="metric-row"><span class="metric-name">OUTSIDE AIR</span>   <span><span class="metric-val cyan"  id="p-outside-temp">—</span><span class="unit">°C</span></span></div>
+      <div class="metric-row"><span class="metric-name">SUPPLY AIR OUT</span><span><span class="metric-val green" id="p-supply-temp">—</span><span class="unit">°C</span></span></div>
+      <div class="metric-row"><span class="metric-name">SUPPLY FAN</span>    <span><span class="metric-val cyan"  id="p-supply-rpm">—</span><span class="unit">rpm</span></span></div>
+      <div class="metric-row"><span class="metric-name">SUPPLY SIGNAL</span> <span><span class="metric-val cyan"  id="p-supply-sig">—</span><span class="unit">%</span></span></div>
+    </div>
+
+    <div class="panel red">
+      <div class="panel-label">■ Extract / Exhaust</div>
+      <div class="metric-row"><span class="metric-name">EXTRACT AIR</span>   <span><span class="metric-val white" id="p-extract-temp">—</span><span class="unit">°C</span></span></div>
+      <div class="metric-row"><span class="metric-name">EXHAUST OUT</span>   <span><span class="metric-val red"   id="p-exhaust-temp">—</span><span class="unit">°C</span></span></div>
+      <div class="metric-row"><span class="metric-name">EXHAUST FAN</span>   <span><span class="metric-val amber" id="p-exhaust-rpm">—</span><span class="unit">rpm</span></span></div>
+      <div class="metric-row"><span class="metric-name">EXHAUST SIGNAL</span><span><span class="metric-val amber" id="p-exhaust-sig">—</span><span class="unit">%</span></span></div>
+    </div>
+
+    <div class="panel green">
+      <div class="panel-label">■ Heat Recovery</div>
+      <div class="metric-row"><span class="metric-name">HX EFFICIENCY</span> <span><span class="metric-val green" id="p-hx-eff">—</span><span class="unit">%</span></span></div>
+      <div class="metric-row"><span class="metric-name">HX SPEED</span>      <span><span class="metric-val green" id="p-hx-speed">—</span><span class="unit">%</span></span></div>
+      <div class="metric-row"><span class="metric-name">HEATER POWER</span> <span><span class="metric-val amber" id="p-heater-pwr">—</span><span class="unit">kW</span></span></div>
+      <div class="metric-row"><span class="metric-name">FILTER HOURS</span> <span><span class="metric-val white" id="p-filter-h">—</span><span class="unit">h</span></span></div>
+    </div>
+
+    <div class="panel amber">
+      <div class="panel-label">■ System Status</div>
+      <div class="metric-row"><span class="metric-name">HVAC MODE</span>      <span><span class="metric-val cyan"  id="p-hvac-mode"  style="font-size:12px">—</span></span></div>
+      <div class="metric-row"><span class="metric-name">PRESET</span>         <span><span class="metric-val amber" id="p-preset">—</span></span></div>
+      <div class="metric-row"><span class="metric-name">TARGET TEMP</span>    <span><span class="metric-val amber" id="p-target-temp">—</span><span class="unit">°C</span></span></div>
+      <div class="metric-row"><span class="metric-name">FILTER POLLUTED</span><span><span class="metric-val green" id="p-filter-polluted">—</span></span></div>
+    </div>
+  </div>
+</div>
+
+<footer>FLEXIT NORDIC HRV — LIVE DASHBOARD — <span id="footer-serial">—</span></footer>
+
+<script>
+// ── Theme toggle ─────────────────────────────────────────────────────────────
+const THEME_KEY = 'flexit-theme';
+
+function applyTheme(theme) {
+  const body = document.body;
+  const label = document.getElementById('theme-toggle-label');
+  if (theme === 'light') {
+    body.classList.add('theme-light');
+    if (label) label.textContent = 'LIGHT';
+  } else {
+    body.classList.remove('theme-light');
+    if (label) label.textContent = 'DARK';
+  }
+}
+
+function initTheme() {
+  const stored = localStorage.getItem(THEME_KEY);
+  const prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+  const theme = stored || (prefersLight ? 'light' : 'dark');
+  applyTheme(theme);
+  const btn = document.getElementById('theme-toggle');
+  if (btn) {
+    btn.addEventListener('click', () => {
+      const next = document.body.classList.contains('theme-light') ? 'dark' : 'light';
+      localStorage.setItem(THEME_KEY, next);
+      applyTheme(next);
+    });
+  }
+}
+
+// ── WebSocket connection ───────────────────────────────────────────────────────
+const wsProto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+let ws, reconnectTimer;
+
+function connect() {
+  clearTimeout(reconnectTimer);
+  setStatus('waiting', 'CONNECTING...');
+  ws = new WebSocket(`${wsProto}//${location.host}`);
+
+  ws.onopen = () => {
+    setStatus('connected', 'CONNECTED');
+    document.getElementById('ws-status-text').textContent = 'WAITING FOR MQTT DATA...';
+  };
+
+  ws.onmessage = (e) => {
+    const msg = JSON.parse(e.data);
+    if (msg.type === 'state')   updateDashboard(msg.payload);
+    if (msg.type === 'waiting') document.getElementById('ws-status-text').textContent = 'CONNECTED — NO MQTT DATA YET';
+  };
+
+  ws.onerror = () => {};
+  ws.onclose = () => {
+    setStatus('disconnected', 'DISCONNECTED');
+    reconnectTimer = setTimeout(connect, 4000);
+  };
+}
+
+function setStatus(state, label) {
+  const dot = document.getElementById('conn-dot');
+  dot.className = state;
+  document.getElementById('conn-label').textContent = label;
+  document.getElementById('conn-label').style.color =
+    state === 'connected'    ? 'var(--green)'  :
+    state === 'disconnected' ? 'var(--red)'    : 'var(--amber)';
+}
+
+// ── Main update function ───────────────────────────────────────────────────────
+function updateDashboard(d) {
+  // Hide overlay on first data
+  document.getElementById('waiting-overlay').classList.add('hidden');
+
+  const now = new Date().toLocaleTimeString('sv-SE');
+  document.getElementById('last-update-time').textContent = now;
+
+  const s  = d.sensors  || {};
+  const c  = d.climate  || {};
+  const n  = d.numbers  || {};
+  const sw = d.switches || {};
+  const dev = d.device  || {};
+
+  // ── Header labels
+  setEl('mode-label',   `MODE: ${(c.hvac_mode  || '—').toUpperCase()}`);
+  setEl('preset-label', `PRESET: ${(c.preset_mode || '—').toUpperCase()}`);
+
+  // ── SVG diagram
+  setSVG('svg-outside-temp',   fmt1(s.outside_air_temperature) + '°C');
+  setSVG('svg-exhaust-temp',   fmt1(s.exhaust_air_temperature) + '°C');
+  setSVG('svg-duct-outside',   fmt1(s.outside_air_temperature) + '°C');
+  setSVG('svg-duct-exhaust',   fmt1(s.exhaust_air_temperature) + '°C');
+  setSVG('svg-duct-supply',    fmt1(s.supply_air_temperature)  + '°C');
+  setSVG('svg-duct-extract',   fmt1(s.extract_air_temperature) + '°C');
+  setSVG('svg-sup-rpm',        (s.supply_air_fan_rpm  ?? '—') + 'rpm');
+  setSVG('svg-sup-sig',        (s.supply_air_fan_control_signal ?? '—') + '%');
+  setSVG('svg-exh-rpm',        (s.exhaust_air_fan_rpm ?? '—') + 'rpm');
+  setSVG('svg-exh-sig',        (s.exhaust_air_fan_control_signal ?? '—') + '%');
+  setSVG('svg-heater-power',   fmt2(s.electric_heater_power) + 'kW');
+  setSVG('svg-hx-eff',         s.heat_exchanger_efficiency ?? '—');
+  setSVG('svg-hx-speed',       `HX SPEED: ${s.heat_exchanger_speed ?? '—'}%`);
+  setSVG('svg-room-temp',      fmt1(s.supply_air_temperature) + '°C');
+  setSVG('svg-target-temp',    fmt1(c.target_temperature) + '°C');
+  setSVG('svg-preset',         (c.preset_mode || '—').toUpperCase());
+  setSVG('svg-supply-in',      fmt1(s.supply_air_temperature) + '°C');
+  setSVG('svg-serial',         dev.serial_number || '—');
+
+  // Filter hours + bar
+  const filterH = s.air_filter_operating_time ?? 0;
+  setSVG('svg-filter-hours', filterH + 'h / ' + (s.air_filter_polluted ? 'REPLACE' : 'OK'));
+  // bar: assume max 2000h
+  const barW = Math.min(60, Math.round((filterH / 2000) * 60));
+  const bar = document.getElementById('svg-filter-bar');
+  if (bar) bar.setAttribute('width', barW);
+
+  // HX efficiency ring  (circumference = 2π×30 ≈ 188.5)
+  const eff = s.heat_exchanger_efficiency ?? 0;
+  const ring = document.getElementById('svg-hx-ring');
+  if (ring) {
+    const circ = 188.5;
+    ring.setAttribute('stroke-dasharray', `${(eff / 100 * circ).toFixed(1)} ${circ}`);
+  }
+
+  // Fan speed animation (adjust animation-duration based on RPM)
+  setFanSpeed('.fan-supply',  s.supply_air_fan_rpm  ?? 0);
+  setFanSpeed('.fan-exhaust', s.exhaust_air_fan_rpm ?? 0);
+
+  // Setpoints column
+  buildSetpoints(n);
+
+  // ── Panel values
+  setPanelVal('p-outside-temp',  fmt1(s.outside_air_temperature));
+  setPanelVal('p-supply-temp',   fmt1(s.supply_air_temperature));
+  setPanelVal('p-supply-rpm',    s.supply_air_fan_rpm  ?? '—');
+  setPanelVal('p-supply-sig',    s.supply_air_fan_control_signal ?? '—');
+  setPanelVal('p-extract-temp',  fmt1(s.extract_air_temperature));
+  setPanelVal('p-exhaust-temp',  fmt1(s.exhaust_air_temperature));
+  setPanelVal('p-exhaust-rpm',   s.exhaust_air_fan_rpm ?? '—');
+  setPanelVal('p-exhaust-sig',   s.exhaust_air_fan_control_signal ?? '—');
+  setPanelVal('p-hx-eff',        s.heat_exchanger_efficiency ?? '—');
+  setPanelVal('p-hx-speed',      s.heat_exchanger_speed ?? '—');
+  setPanelVal('p-heater-pwr',    fmt2(s.electric_heater_power));
+  setPanelVal('p-filter-h',      filterH);
+  setPanelVal('p-hvac-mode',     (c.hvac_mode  || '—').toUpperCase());
+  setPanelVal('p-preset',        (c.preset_mode || '—').toUpperCase());
+  setPanelVal('p-target-temp',   fmt1(c.target_temperature));
+
+  // Filter polluted badge
+  const polluted = s.air_filter_polluted;
+  const pollEl = document.getElementById('p-filter-polluted');
+  if (pollEl) {
+    pollEl.textContent = polluted ? 'YES' : 'NO';
+    pollEl.className = `metric-val ${polluted ? 'red' : 'green'}`;
+  }
+
+  // Footer serial
+  setEl('footer-serial', dev.serial_number || '—');
+}
+
+// ── Setpoints SVG column ───────────────────────────────────────────────────────
+const SETPOINT_DEFS = [
+  { label: 'HOME SUPPLY',    key: 'home_supply_fan_setpoint',         color: '#00d4ff' },
+  { label: 'HOME EXTRACT',   key: 'home_extract_fan_setpoint',        color: '#00d4ff' },
+  { label: 'AWAY SUPPLY',    key: 'away_supply_fan_setpoint',         color: '#ffaa00' },
+  { label: 'AWAY EXTRACT',   key: 'away_extract_fan_setpoint',        color: '#ffaa00' },
+  { label: 'HIGH SUPPLY',    key: 'high_supply_fan_setpoint',         color: '#ff3355' },
+  { label: 'HIGH EXTRACT',   key: 'high_extract_fan_setpoint',        color: '#ff3355' },
+  { label: 'FIREPLACE SUP',  key: 'fireplace_supply_fan_setpoint',    color: '#ff8844' },
+  { label: 'FIREPLACE EXT',  key: 'fireplace_extract_fan_setpoint',   color: '#ff8844' },
+  { label: 'HOOD SUPPLY',    key: 'cooker_hood_supply_fan_setpoint',  color: '#ff8844' },
+  { label: 'HOOD EXTRACT',   key: 'cooker_hood_extract_fan_setpoint', color: '#ff8844' },
+];
+
+function buildSetpoints(n) {
+  const g = document.getElementById('svg-setpoints');
+  if (!g) return;
+  g.innerHTML = '';
+  const rowH = 22;
+  SETPOINT_DEFS.forEach((def, i) => {
+    const y = 82 + i * rowH;
+    const val = n[def.key];
+    const ns = 'http://www.w3.org/2000/svg';
+
+    const label = document.createElementNS(ns, 'text');
+    label.setAttribute('x', '920');
+    label.setAttribute('y', y + 10);
+    label.setAttribute('fill', '#3a5878');
+    label.setAttribute('font-family', 'Share Tech Mono');
+    label.setAttribute('font-size', '8');
+    label.textContent = def.label;
+    g.appendChild(label);
+
+    const valEl = document.createElementNS(ns, 'text');
+    valEl.setAttribute('x', '1042');
+    valEl.setAttribute('y', y + 10);
+    valEl.setAttribute('text-anchor', 'end');
+    valEl.setAttribute('fill', def.color);
+    valEl.setAttribute('font-family', 'Rajdhani, sans-serif');
+    valEl.setAttribute('font-size', '13');
+    valEl.setAttribute('font-weight', '500');
+    valEl.textContent = val != null ? val + '%' : '—';
+    g.appendChild(valEl);
+
+    if (i < SETPOINT_DEFS.length - 1) {
+      const line = document.createElementNS(ns, 'line');
+      line.setAttribute('x1', '920');
+      line.setAttribute('y1', y + 14);
+      line.setAttribute('x2', '1042');
+      line.setAttribute('y2', y + 14);
+      line.setAttribute('stroke', '#0e2040');
+      line.setAttribute('stroke-width', '1');
+      g.appendChild(line);
+    }
+  });
+}
+
+// ── Fan speed adjustment ───────────────────────────────────────────────────────
+function setFanSpeed(selector, rpm) {
+  const el = document.querySelector(selector);
+  if (!el) return;
+  // Map RPM (0–5000) to duration (4s–0.4s)
+  const dur = rpm > 0 ? Math.max(0.4, 4 - (rpm / 5000) * 3.6) : 10;
+  el.style.animationDuration = dur + 's';
+  el.style.animationPlayState = rpm > 0 ? 'running' : 'paused';
+}
+
+// ── Helpers ────────────────────────────────────────────────────────────────────
+function fmt1(v) { return v != null ? parseFloat(v).toFixed(1) : '—'; }
+function fmt2(v) { return v != null ? parseFloat(v).toFixed(2) : '—'; }
+
+function setEl(id, text) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = text;
+}
+
+function setSVG(id, text) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = text;
+}
+
+function setPanelVal(id, val) {
+  const el = document.getElementById(id);
+  if (!el || el.textContent === String(val)) return;
+  el.textContent = val;
+  el.classList.remove('updated');
+  void el.offsetWidth; // reflow to restart animation
+  el.classList.add('updated');
+}
+
+// ── Boot ───────────────────────────────────────────────────────────────────────
+initTheme();
+connect();
+</script>
+</body>
+</html>

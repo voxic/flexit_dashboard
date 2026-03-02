@@ -1,0 +1,16 @@
+services:
+  dashboard:
+    build: .
+    image: flexit-dashboard:latest
+    container_name: flexit-dashboard
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      - PORT=3000
+      - MQTT_URL=${MQTT_URL:-mqtt://10.0.0.22:1883}
+      - MQTT_USER=${MQTT_USER:-}
+      - MQTT_PASS=${MQTT_PASS:-}
+      - MQTT_TOPIC=${MQTT_TOPIC:-flexit/800150-001333/state}
+    # Use host network for MQTT on same host: uncomment below and remove ports
+    # network_mode: host
