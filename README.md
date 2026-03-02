@@ -21,6 +21,7 @@ Flexit device
 
 ```bash
 npm install
+cp .env.example .env   # then edit .env if needed
 npm start
 ```
 
@@ -36,12 +37,19 @@ Open http://localhost:3000
 | `MQTT_TOPIC` | `flexit/nordic`          | Topic your device publishes to     |
 | `PORT`       | `3000`                   | HTTP port for the dashboard        |
 
-### Example with custom broker
+### Example with custom broker (.env)
+
+Create a `.env` file:
 
 ```bash
-MQTT_URL=mqtt://10.0.0.22:1883 \
-MQTT_TOPIC=flexit/nordic/800150-001333 \
-PORT=8080 \
+MQTT_URL=mqtt://10.0.0.22:1883
+MQTT_TOPIC=flexit/nordic/800150-001333
+PORT=8080
+```
+
+Then run:
+
+```bash
 npm start
 ```
 
